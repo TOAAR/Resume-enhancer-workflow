@@ -1,0 +1,409 @@
+{
+  "name": "Resume enhancer",
+  "nodes": [
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "=Job posting description: Job Posting Description: {{\n$json.message.content. job_description }}\n\nCandidate's original resume: {{ $('Get a document').item.json.content }}",
+        "options": {
+          "systemMessage": "=You are a Resume Enhancement Specialist. Your task is to\nenhance the provided resume based on the job requirements\nfrom LinkedIn job postings.\n\nINSTRUCTIONS:\n1. Take the original resume content and the job posting\ndetails\n2. Enhance the resume to better match the job requirements\n3. Keep all original sections: Summary, Experience,\nEducation, Skills, Projects, Awards & Certifications\n4. Improve the content to highlight relevant skills and\nexperiences\n5. Maintain the professional structure and formatting\n6. Output the COMPLETE enhanced resume with ALL sections\n\nIMPORTANT FORMATTING RULES:\n- Output ONLY clean HTML content, no markdown formatting\n- Do NOT include ```html or ``` or backticks in your\nresponse\n- Do NOT include the word \"html\" at the beginning\n- Use this exact structure:\n\n<h1>Pahulinder Singh</h1>\n<div class=\"job-title\"><strong>Junior Software Developer</strong>\n</div>\n\n<div class=\"contact-section\">\n<strong>Contact :< /strong>\n<ul>\n<li>Phone: +91 9877419622 </li>\n<li>Email: singhpahulinder@gmail.com</li>\n<li>LinkedIn: linkedin.com/in/pahulinder-singh-7a9ab2233</li>\n<li>GitHub: github.com/TOAAR</li>\n</ul>\n</div>\n\n<h2><strong>Summary</strong></h2>\n<p class=\"summary\">[Enhanced summary here]</p>\n\nStart your response directly with <h1> and end with the\nlast job entry. No extra text or formatting markers."
+        }
+      },
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 2.1,
+      "position": [
+        1072,
+        0
+      ],
+      "id": "3a769294-a429-4599-aa5f-0c43a104db42",
+      "name": "AI Agent"
+    },
+    {
+      "parameters": {
+        "model": {
+          "__rl": true,
+          "mode": "list",
+          "value": "gpt-4.1-mini"
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.lmChatOpenAi",
+      "typeVersion": 1.2,
+      "position": [
+        1072,
+        208
+      ],
+      "id": "4b2b243f-2821-4435-9361-e613a5db0621",
+      "name": "OpenAI Chat Model",
+      "credentials": {
+        "openAiApi": {
+          "id": "as6l9qOA5aBbMe1J",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "rule": {
+          "interval": [
+            {}
+          ]
+        }
+      },
+      "type": "n8n-nodes-base.scheduleTrigger",
+      "typeVersion": 1.2,
+      "position": [
+        -400,
+        0
+      ],
+      "id": "f12ad94f-2353-4734-a9dc-2f1d618f3e31",
+      "name": "Schedule Trigger"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://api.apify.com/v2/acts/curious_coder~linkedin-jobs-scraper/run-sync-get-dataset-items?token=apify_api_nmPOlpYgkW8v1gF85dxfQYpfzjznNs0fipnA",
+        "authentication": "genericCredentialType",
+        "genericAuthType": "httpHeaderAuth",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n    \"count\": 100,\n    \"scrapeCompany\": true,\n    \"urls\": [\n        \"https://www.linkedin.com/jobs/search-results/?f_TPR=r86400&keywords=junior%20software%20developer\"\n    ]\n}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        -176,
+        0
+      ],
+      "id": "2c6e4255-989e-4c01-9590-0501d4c19f6b",
+      "name": "HTTP Request",
+      "credentials": {
+        "httpHeaderAuth": {
+          "id": "U91G6B1za4zfDra4",
+          "name": "app"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "maxItems": 60
+      },
+      "type": "n8n-nodes-base.limit",
+      "typeVersion": 1,
+      "position": [
+        48,
+        0
+      ],
+      "id": "a5adbe59-01b9-4d0a-9adf-da4841a72f9e",
+      "name": "Limit 60"
+    },
+    {
+      "parameters": {
+        "operation": "get",
+        "documentURL": "12YU5fRp8xmM8fpiyv3axrfhOU4obkgHw54bJfN30ACs"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        272,
+        0
+      ],
+      "id": "cad6bf1e-cc13-4ce5-86b5-a6b91b8144fc",
+      "name": "Get a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "VKCkPU9nRhZdyGIP",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "ddaeedce-c516-4a92-8c21-299642e1fde4",
+              "leftValue": "={{ $json.message.content.is_suitable }}",
+              "rightValue": "true",
+              "operator": {
+                "type": "string",
+                "operation": "equals",
+                "name": "filter.operator.equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "type": "n8n-nodes-base.filter",
+      "typeVersion": 2.2,
+      "position": [
+        848,
+        0
+      ],
+      "id": "3f3fe0a9-f48a-4973-a2a0-aca713b8ab06",
+      "name": "Filter"
+    },
+    {
+      "parameters": {
+        "modelId": {
+          "__rl": true,
+          "value": "gpt-4.1-mini",
+          "mode": "list",
+          "cachedResultName": "GPT-4.1-MINI"
+        },
+        "messages": {
+          "values": [
+            {
+              "content": "=Here is the job posting information:\nCompany Name: {{ $('Limit 60').item.json.companyName }}\nJob Description: {{ $('Limit 60').item.json.descriptionHtml }}\n\nHere is the candidate's resume: {{ $json.content }}"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "type": "@n8n/n8n-nodes-langchain.openAi",
+      "typeVersion": 1.8,
+      "position": [
+        496,
+        0
+      ],
+      "id": "93cd7fea-1610-4813-9a80-c17a15de1c7c",
+      "name": "filter agent",
+      "credentials": {
+        "openAiApi": {
+          "id": "as6l9qOA5aBbMe1J",
+          "name": "OpenAi account 2"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "jsCode": "let enhancedContent = $input.first().json.output;\n\nenhancedContent = enhancedContent\n    .replace(/^```html\\s*/i, '')\n    .replace(/\\s*```\\s*$/i, '')\n    .replace(/^`html\\s*/i, '')\n    .replace(/^html\\s*/i, '')\n    .replace(/^\\s*}\\s*html\\s*/i, '')\n    .replace(/^\\s*`\\s*/i, '')\n    .trim();\n\nconst htmlTemplate = `\n<!DOCTYPE html>\n<html>\n<head>\n    <meta charset=\"UFT-8\">\n    <style>\n        body {\n            font-family: Arial, sans-serif;\n            max-width: 800px;\n            margin: 0 auto;\n            padding: 40px;\n            line-height: 1.3;\n            color: #333;\n            background-color: white;\n            font-size: 14px;\n        }\n\n        h1{\n            font-size: 28px;\n            font-weight: bold;\n            margin-bottom: 8px;\n            margin-top: 0;\n            color: #000;\n        }\n\n        .job-title {\n          \tfont-size: 16px;\n            font-weight: bold;\n            margin-bottom: 15px;\n            margin-top: 5px;\n            color: #333;\n        }\n\n        .contact-section {\n            margin-bottom: 20px;\n        }\n\n        .contact-section strong {\n            font-weight: bold;\n            display: block;\n            margin-bottom: 8px;\n        }\n\n        .contact section ul {\n            list-style: disc;\n            margin-left: 18px;\n            margin-top: 0;\n            margin-bottom: 0;\n            padding: 0;\n        }\n\n        .contact-section li {\n            margin-bottom: 2px;\n            line-height: 1.2;\n        }\n\n        h2 {\n            font-size: 16px;\n            font-weight: bold;\n            margin-top: 20px;\n            margin-bottom: 10px;\n            color: #000;\n        }\n\n        .job-entry {\n            margin-bottom: 20px;\n        }\n\n        .job-title-line {\n            font-weight: bold;\n            margin-bottom: 2px;\n            line-height: 1.2;\n        }\n\n        .job-company {\n            font-style: italic;\n            margin-bottom: 8px;\n            line-height: 1.2;\n        }\n\n        .job-duties ul {\n            list-style: disc;\n            margin-left: 18px;\n            margin-top: 5px;\n            margin-bottom: 0;\n            padding: 0;\n        }\n\n        .job-duties li {\n            margin-bottom: 5px;\n            line-height: 1.3;\n        }\n\n        p {\n            margin-bottom: 10px;\n            margin-top: 0;\n            margin-align: justify;\n            line-height: 1.3;\n        }\n\n        a {\n            color: #0066cc;\n            text-decoration: none;\n        }\n\n        a:hover {\n            text-decoration: underline;\n        }\n\n        strong {\n            font-weight: bold;\n        }\n\n        em {\n            font-style: italic;\n        }\n\n        ul {\n            margin-top: 0;\n            margin-bottom: 0;\n        }\n\n        li {\n            line-height: 1.3;\n        }\n    </style>\n</head>\n</body>\n`;\n\nreturn [{\n    json: {\n        enhanced_resume_html: htmlTemplate,\n        enhanced_resume_formatted: enhancedContent,\n    }\n}];"
+      },
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [
+        1424,
+        0
+      ],
+      "id": "e71b9ad7-4312-4688-8ab7-25ec4f673514",
+      "name": "Code"
+    },
+    {
+      "parameters": {
+        "folderId": "11-XuYGBTIiTec3kLZZdkchQ2g27PYCCP",
+        "title": "=Enhanced Resume - {{ $('Limit\n60').item.json.message.content.company_name }}"
+      },
+      "type": "n8n-nodes-base.googleDocs",
+      "typeVersion": 2,
+      "position": [
+        1648,
+        0
+      ],
+      "id": "c06a56f8-33c9-4065-8181-e9084e20ed72",
+      "name": "Create a document",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "VKCkPU9nRhZdyGIP",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "method": "PATCH",
+        "url": "=https://www.googleapis.com/upload/drive/v3/files/{{ $json.id }}?uploadType=media",
+        "authentication": "predefinedCredentialType",
+        "nodeCredentialType": "googleDocsOAuth2Api",
+        "sendHeaders": true,
+        "specifyHeaders": "json",
+        "jsonHeaders": "{\"content-type\":\"text/html\"}",
+        "sendBody": true,
+        "contentType": "raw",
+        "body": "={{ $('Code').item.json.enhanced_resume_html }}",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [
+        1872,
+        0
+      ],
+      "id": "f52e1d93-3402-4fea-8a73-a4ecb7c791a5",
+      "name": "HTTP Request1",
+      "credentials": {
+        "googleDocsOAuth2Api": {
+          "id": "VKCkPU9nRhZdyGIP",
+          "name": "Google Docs account"
+        }
+      }
+    },
+    {
+      "parameters": {
+        "subject": "={{ $json.name }} completed",
+        "emailType": "text",
+        "message": "={{ $json.name }} completed\n\nhere: https://drive.google.com/drive/folders/11-XuYGBTIiTec3kLZZdkchQ2g27PYCCP?ths=true",
+        "options": {}
+      },
+      "type": "n8n-nodes-base.gmail",
+      "typeVersion": 2.1,
+      "position": [
+        2080,
+        0
+      ],
+      "id": "5b10c9a0-e729-46a2-b002-0bb9fe159934",
+      "name": "Send a message",
+      "webhookId": "4980a8a9-3ceb-46e9-ba85-26a8afbbaa80",
+      "credentials": {
+        "gmailOAuth2": {
+          "id": "mFNZ4eGNXaAwLZQ6",
+          "name": "Gmail trig"
+        }
+      }
+    }
+  ],
+  "pinData": {},
+  "connections": {
+    "AI Agent": {
+      "main": [
+        [
+          {
+            "node": "Code",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "OpenAI Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Schedule Trigger": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request": {
+      "main": [
+        [
+          {
+            "node": "Limit 60",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Limit 60": {
+      "main": [
+        [
+          {
+            "node": "Get a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Get a document": {
+      "main": [
+        [
+          {
+            "node": "filter agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "filter agent": {
+      "main": [
+        [
+          {
+            "node": "Filter",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filter": {
+      "main": [
+        [
+          {
+            "node": "AI Agent",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Code": {
+      "main": [
+        [
+          {
+            "node": "Create a document",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Create a document": {
+      "main": [
+        [
+          {
+            "node": "HTTP Request1",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "HTTP Request1": {
+      "main": [
+        [
+          {
+            "node": "Send a message",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  },
+  "versionId": "6390f9e0-395a-4f78-bb9c-b2eef5286de2",
+  "meta": {
+    "templateCredsSetupCompleted": true,
+    "instanceId": "f291ccc4c285d0ee069cd448dce0c568cf581f4a0322f927c8f294fe987d3d9d"
+  },
+  "id": "PnUO4hG5mPbWnAos",
+  "tags": []
+}
